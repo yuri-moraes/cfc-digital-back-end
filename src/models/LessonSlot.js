@@ -44,7 +44,7 @@ export class LessonSlot {
 
     const result = await query(
       `INSERT INTO lesson_slots (student_id, instructor_id, vehicle_id, scheduled_date, start_time)
-       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+       VALUES ($1, $2, $3, $4, $5) RETURNING *, scheduled_date::TEXT AS scheduled_date`,
       [studentId, instructorId, vehicleId, scheduledDate, startTime]
     );
     return result.rows[0];
@@ -79,7 +79,7 @@ export class LessonSlot {
     for (const dateStr of dates) {
       const result = await query(
         `INSERT INTO lesson_slots (student_id, instructor_id, vehicle_id, scheduled_date, start_time)
-         VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+         VALUES ($1, $2, $3, $4, $5) RETURNING *, scheduled_date::TEXT AS scheduled_date`,
         [studentId, instructorId, vehicleId, dateStr, startTime]
       );
       created.push(result.rows[0]);
@@ -89,7 +89,7 @@ export class LessonSlot {
 
   static async findById(id) {
     const result = await query(
-      `SELECT ls.*,
+      `SELECT ls.*, ls.scheduled_date::TEXT AS scheduled_date,
               s.name AS student_name, i.name AS instructor_name,
               v.plate, v.model
        FROM lesson_slots ls
@@ -116,7 +116,7 @@ export class LessonSlot {
     const [data, count] = await Promise.all([
       query(
         `SELECT ls.id, ls.student_id, ls.instructor_id, ls.vehicle_id,
-                ls.scheduled_date, ls.start_time, ls.status,
+                ls.scheduled_date::TEXT AS scheduled_date, ls.start_time, ls.status,
                 ls.plate_at_checkin, ls.validated_by, ls.validated_at,
                 ls.absence_declared_at, ls.cancellation_reason,
                 ls.cancelled_by, ls.cancelled_at, ls.created_at,
@@ -150,7 +150,7 @@ export class LessonSlot {
       `UPDATE lesson_slots
        SET instructor_id = $1, vehicle_id = $2, scheduled_date = $3,
            start_time = $4, status = 'scheduled'
-       WHERE id = $5 RETURNING *`,
+       WHERE id = $5 RETURNING *, scheduled_date::TEXT AS scheduled_date`,
       [instructorId, vehicleId, scheduledDate, startTime, id]
     );
     return result.rows[0];
@@ -165,7 +165,7 @@ export class LessonSlot {
     const result = await query(
       `UPDATE lesson_slots
        SET status = 'completed', plate_at_checkin = $1, validated_by = $2, validated_at = NOW()
-       WHERE id = $3 RETURNING *`,
+       WHERE id = $3 RETURNING *, scheduled_date::TEXT AS scheduled_date`,
       [plateAtCheckin, instructorId, id]
     );
     return result.rows[0];
@@ -178,7 +178,7 @@ export class LessonSlot {
     if (slot.absence_declared_at) throw new BadRequestError('Student already declared absence');
 
     const result = await query(
-      `UPDATE lesson_slots SET status = 'no_show' WHERE id = $1 RETURNING *`, [id]
+      `UPDATE lesson_slots SET status = 'no_show' WHERE id = $1 RETURNING *, scheduled_date::TEXT AS scheduled_date`, [id]
     );
     return result.rows[0];
   }
@@ -189,16 +189,13 @@ export class LessonSlot {
     if (slot.student_id !== studentId) throw new ForbiddenError('Not your lesson');
 
     const now = Date.now();
-    const dateStr = typeof slot.scheduled_date === 'string'
-      ? slot.scheduled_date
-      : slot.scheduled_date.toISOString().slice(0, 10);
-    const slotDateTime = new Date(`${dateStr}T${slot.start_time.slice(0, 5)}`).getTime();
+    const slotDateTime = new Date(`${slot.scheduled_date}T${slot.start_time.slice(0, 5)}`).getTime();
     const diffMinutes = (slotDateTime - now) / 60000;
     const newStatus = diffMinutes >= 60 ? 'absent_valid' : 'absent_charged';
 
     const result = await query(
       `UPDATE lesson_slots SET status = $1, absence_declared_at = NOW()
-       WHERE id = $2 RETURNING *`,
+       WHERE id = $2 RETURNING *, scheduled_date::TEXT AS scheduled_date`,
       [newStatus, id]
     );
     return result.rows[0];
@@ -212,7 +209,7 @@ export class LessonSlot {
     const result = await query(
       `UPDATE lesson_slots
        SET status = 'cancelled', cancellation_reason = $1, cancelled_by = $2, cancelled_at = NOW()
-       WHERE id = $3 RETURNING *`,
+       WHERE id = $3 RETURNING *, scheduled_date::TEXT AS scheduled_date`,
       [reason || null, cancelledBy, id]
     );
     return result.rows[0];

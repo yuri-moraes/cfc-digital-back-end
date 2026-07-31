@@ -67,7 +67,7 @@ test('createBatch - creates N slots on selected days', async () => {
     [1, 3], '08:00', NEXT_MONDAY, 4
   );
   expect(slots.length).toBe(4);
-  const days = slots.map(s => new Date(s.scheduled_date).getDay());
+  const days = slots.map(s => new Date(`${s.scheduled_date}T12:00:00Z`).getDay());
   expect(days.filter(d => d === 1).length).toBe(2);
   expect(days.filter(d => d === 3).length).toBe(2);
 });
