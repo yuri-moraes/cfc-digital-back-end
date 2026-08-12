@@ -4,10 +4,11 @@ import { BadRequestError } from '../utils/errors.js';
 const SLOT_MINUTES = 50;
 
 export class AvailableSlot {
-  static async list({ dateFrom, dateTo, instructorId = null }) {
+  static async list({ dateFrom, dateTo, instructorId = null, schoolId }) {
     if (!dateFrom || !dateTo) throw new BadRequestError('date_from and date_to are required');
+    if (!schoolId) throw new BadRequestError('schoolId is required');
 
-    const availParams = instructorId ? [instructorId] : [];
+    const availParams = instructorId ? [schoolId, instructorId] : [schoolId];
     const availSQL = `
       SELECT ia.instructor_id, ia.vehicle_id, ia.day_of_week,
              ia.start_time, ia.end_time,
@@ -15,19 +16,23 @@ export class AvailableSlot {
       FROM instructor_availability ia
       JOIN users u    ON u.id = ia.instructor_id
       JOIN vehicles v ON v.id = ia.vehicle_id
-      ${instructorId ? 'WHERE ia.instructor_id = $1' : ''}
+      WHERE ia.school_id = $1
+      ${instructorId ? 'AND ia.instructor_id = $2' : ''}
     `;
     const availability = await query(availSQL, availParams);
 
-    const occupiedParams = instructorId ? [dateFrom, dateTo, instructorId] : [dateFrom, dateTo];
+    const occupiedParams = instructorId
+      ? [schoolId, dateFrom, dateTo, instructorId]
+      : [schoolId, dateFrom, dateTo];
     const occupiedSQL = `
       SELECT instructor_id, vehicle_id,
              scheduled_date::TEXT AS scheduled_date,
              start_time::TEXT AS start_time
       FROM lesson_slots
-      WHERE scheduled_date BETWEEN $1 AND $2
+      WHERE school_id = $1
+        AND scheduled_date BETWEEN $2 AND $3
         AND status IN ('scheduled', 'completed')
-        ${instructorId ? 'AND instructor_id = $3' : ''}
+        ${instructorId ? 'AND instructor_id = $4' : ''}
     `;
     const occupied = await query(occupiedSQL, occupiedParams);
 

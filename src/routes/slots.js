@@ -13,6 +13,7 @@ router.get('/available', authMiddleware, requireRole(ADMIN, STUDENT), async (req
     dateFrom:     date_from,
     dateTo:       date_to,
     instructorId: instructor_id || null,
+    schoolId:     req.user.schoolId,
   });
   res.json(slots);
 });
