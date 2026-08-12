@@ -11,17 +11,18 @@ const { ADMIN, INSTRUCTOR, STUDENT } = USER_ROLES;
 router.get('/', authMiddleware, async (req, res) => {
   const { student_id } = req.query;
   const { page, limit, offset } = paginate(req);
+  const schoolId = req.user.schoolId;
 
   if (req.user.role === STUDENT) {
     if (student_id && student_id !== req.user.userId) {
       return res.status(403).json({ error: 'Forbidden', statusCode: 403 });
     }
-    const filters = { studentId: req.user.userId, limit, offset };
+    const filters = { studentId: req.user.userId, limit, offset, schoolId };
     const result = await ExamResult.list(filters);
     return res.json(paginatedResponse(result.data, result.meta.total, { page, limit }));
   }
 
-  const filters = { limit, offset };
+  const filters = { limit, offset, schoolId };
   if (student_id) filters.studentId = student_id;
   if (req.user.role === INSTRUCTOR) filters.instructorId = req.user.userId;
   const result = await ExamResult.list(filters);
@@ -31,7 +32,7 @@ router.get('/', authMiddleware, async (req, res) => {
 router.post('/', authMiddleware, requireRole(ADMIN, INSTRUCTOR), async (req, res) => {
   const { student_id, vehicle_id, exam_date, result, notes } = req.body;
   const instructorId = req.user.role === INSTRUCTOR ? req.user.userId : req.body.instructor_id;
-  const exam = await ExamResult.create(student_id, instructorId, vehicle_id, exam_date, result, notes);
+  const exam = await ExamResult.create(student_id, instructorId, vehicle_id, exam_date, result, notes, req.user.schoolId);
   res.status(201).json(exam);
 });
 
@@ -41,13 +42,14 @@ router.put('/:id', authMiddleware, requireRole(ADMIN, INSTRUCTOR), async (req, r
     req.params.id,
     { result, notes, examDate: exam_date, vehicleId: vehicle_id },
     req.user.userId,
-    req.user.role
+    req.user.role,
+    req.user.schoolId
   );
   res.json(exam);
 });
 
 router.delete('/:id', authMiddleware, requireRole(ADMIN), async (req, res) => {
-  await ExamResult.delete(req.params.id);
+  await ExamResult.delete(req.params.id, req.user.schoolId);
   res.json({ message: 'Exam result deleted' });
 });
 
