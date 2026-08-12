@@ -1,6 +1,7 @@
 import express from 'express';
 import request from 'supertest';
 import { createStudent, tokenFor } from './helpers.js';
+import { DEFAULT_SCHOOL_ID } from '../src/constants.js';
 import notificationsRouter from '../src/routes/notifications.js';
 
 const createTestApp = () => {
@@ -110,8 +111,8 @@ describe('Notification List and Read', () => {
 
   test('GET /notifications returns own notifications paginated', async () => {
     const { Notification } = await import('../src/models/Notification.js');
-    await Notification.create(student.id, 'class_reminder', 'Lembrete', 'Sua aula começa em 15 min');
-    await Notification.create(student.id, 'class_cancelled', 'Cancelada', 'Aula cancelada');
+    await Notification.create(student.id, 'class_reminder', 'Lembrete', 'Sua aula começa em 15 min', null, DEFAULT_SCHOOL_ID);
+    await Notification.create(student.id, 'class_cancelled', 'Cancelada', 'Aula cancelada', null, DEFAULT_SCHOOL_ID);
 
     const res = await request(app)
       .get('/api/notifications')
@@ -124,7 +125,7 @@ describe('Notification List and Read', () => {
 
   test('GET /notifications does not return other users notifications', async () => {
     const { Notification } = await import('../src/models/Notification.js');
-    await Notification.create(otherStudent.id, 'class_reminder', 'Lembrete', 'Não é seu');
+    await Notification.create(otherStudent.id, 'class_reminder', 'Lembrete', 'Não é seu', null, DEFAULT_SCHOOL_ID);
 
     const res = await request(app)
       .get('/api/notifications')
@@ -136,8 +137,8 @@ describe('Notification List and Read', () => {
 
   test('GET /notifications/unread-count returns correct count', async () => {
     const { Notification } = await import('../src/models/Notification.js');
-    await Notification.create(student.id, 'class_reminder', 'T1', 'B1');
-    await Notification.create(student.id, 'class_reminder', 'T2', 'B2');
+    await Notification.create(student.id, 'class_reminder', 'T1', 'B1', null, DEFAULT_SCHOOL_ID);
+    await Notification.create(student.id, 'class_reminder', 'T2', 'B2', null, DEFAULT_SCHOOL_ID);
 
     const res = await request(app)
       .get('/api/notifications/unread-count')
@@ -149,7 +150,7 @@ describe('Notification List and Read', () => {
 
   test('PUT /notifications/:id/read marks notification as read', async () => {
     const { Notification } = await import('../src/models/Notification.js');
-    const notif = await Notification.create(student.id, 'class_reminder', 'T', 'B');
+    const notif = await Notification.create(student.id, 'class_reminder', 'T', 'B', null, DEFAULT_SCHOOL_ID);
 
     const res = await request(app)
       .put(`/api/notifications/${notif.id}/read`)
@@ -166,7 +167,7 @@ describe('Notification List and Read', () => {
 
   test('PUT /notifications/:id/read returns 403 for other users notification', async () => {
     const { Notification } = await import('../src/models/Notification.js');
-    const notif = await Notification.create(otherStudent.id, 'class_reminder', 'T', 'B');
+    const notif = await Notification.create(otherStudent.id, 'class_reminder', 'T', 'B', null, DEFAULT_SCHOOL_ID);
 
     const res = await request(app)
       .put(`/api/notifications/${notif.id}/read`)
@@ -177,8 +178,8 @@ describe('Notification List and Read', () => {
 
   test('PUT /notifications/read-all marks all as read', async () => {
     const { Notification } = await import('../src/models/Notification.js');
-    await Notification.create(student.id, 'class_reminder', 'T1', 'B1');
-    await Notification.create(student.id, 'class_cancelled', 'T2', 'B2');
+    await Notification.create(student.id, 'class_reminder', 'T1', 'B1', null, DEFAULT_SCHOOL_ID);
+    await Notification.create(student.id, 'class_cancelled', 'T2', 'B2', null, DEFAULT_SCHOOL_ID);
 
     await request(app)
       .put('/api/notifications/read-all')
@@ -190,4 +191,3 @@ describe('Notification List and Read', () => {
     expect(res.body.count).toBe(0);
   });
 });
-

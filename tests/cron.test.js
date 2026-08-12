@@ -5,6 +5,7 @@ import {
 } from './helpers.js';
 import { query } from '../src/db/pool.js';
 import { Notification } from '../src/models/Notification.js';
+import { DEFAULT_SCHOOL_ID } from '../src/constants.js';
 import cronRouter from '../src/routes/cron.js';
 
 const CRON_SECRET = 'test-cron-secret';
@@ -19,19 +20,19 @@ const insertSlotDueInMinutes = async (studentId, instructorId, vehicleId, minute
   const mins = String(dt.getUTCMinutes()).padStart(2, '0');
   const time = `${hours}:${mins}`;
   const res = await query(
-    `INSERT INTO lesson_slots (student_id, instructor_id, vehicle_id, scheduled_date, start_time, status)
-     VALUES ($1, $2, $3, $4, $5, 'scheduled') RETURNING id`,
-    [studentId, instructorId, vehicleId, date, time]
+    `INSERT INTO lesson_slots (student_id, instructor_id, vehicle_id, scheduled_date, start_time, status, school_id)
+     VALUES ($1, $2, $3, $4, $5, 'scheduled', $6) RETURNING id`,
+    [studentId, instructorId, vehicleId, date, time, DEFAULT_SCHOOL_ID]
   );
   return res.rows[0].id;
 };
 
 const setPreferences = (userId, minutesBefore = 60) =>
   query(
-    `INSERT INTO notification_preferences (user_id, in_app_enabled, minutes_before, whatsapp_enabled)
-     VALUES ($1, true, $2, false)
-     ON CONFLICT (user_id) DO UPDATE SET in_app_enabled = true, minutes_before = $2`,
-    [userId, minutesBefore]
+    `INSERT INTO notification_preferences (user_id, school_id, in_app_enabled, minutes_before, whatsapp_enabled)
+     VALUES ($1, $2, true, $3, false)
+     ON CONFLICT (user_id) DO UPDATE SET in_app_enabled = true, minutes_before = $3`,
+    [userId, DEFAULT_SCHOOL_ID, minutesBefore]
   );
 
 describe('Cron: send-reminders', () => {
@@ -63,7 +64,7 @@ describe('Cron: send-reminders', () => {
     expect(res.status).toBe(200);
     expect(res.body.sent).toBeGreaterThanOrEqual(1);
 
-    const count = await Notification.countUnread(student.id);
+    const count = await Notification.countUnread(student.id, DEFAULT_SCHOOL_ID);
     expect(count).toBe(1);
   });
 
@@ -84,7 +85,7 @@ describe('Cron: send-reminders', () => {
       .post('/api/cron/send-reminders')
       .set('Authorization', `Bearer ${CRON_SECRET}`);
 
-    const count = await Notification.countUnread(student.id);
+    const count = await Notification.countUnread(student.id, DEFAULT_SCHOOL_ID);
     expect(count).toBe(1);
   });
 
