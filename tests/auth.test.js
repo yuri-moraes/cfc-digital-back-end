@@ -2,6 +2,7 @@ import express from 'express';
 import request from 'supertest';
 import { User } from '../src/models/User.js';
 import { generateToken } from '../src/utils/jwt.js';
+import { DEFAULT_SCHOOL_ID } from '../src/constants.js';
 import authRouter from '../src/routes/auth.js';
 
 const createTestApp = () => {
@@ -12,10 +13,10 @@ const createTestApp = () => {
 };
 
 const createTestUser = (email, password, name, role) =>
-  User.create(email, password, name, role);
+  User.create(email, password, name, role, null, 0, null, DEFAULT_SCHOOL_ID);
 
 const getAuthToken = (userId, email, role) =>
-  generateToken({ userId, email, role });
+  generateToken({ userId, email, role, schoolId: DEFAULT_SCHOOL_ID });
 
 const requestWithAuth = (app, method, path, token) => {
   const req = request(app)[method.toLowerCase()](path);
@@ -163,6 +164,27 @@ describe('Authentication Endpoints', () => {
     it('should reject request with malformed auth header', async () => {
       const response = await requestWithAuth(app, 'GET', '/api/auth/me', null)
         .set('Authorization', 'InvalidHeader')
+        .expect(401);
+
+      expect(response.body).toHaveProperty('error');
+      expect(response.body.statusCode).toBe(401);
+    });
+
+    it('should reject token missing schoolId claim', async () => {
+      const testUser = await createTestUser(
+        'user@example.com',
+        'password123',
+        'John Doe',
+        'ADMIN'
+      );
+
+      const token = generateToken({
+        userId: testUser.id,
+        email: testUser.email,
+        role: testUser.role,
+      });
+
+      const response = await requestWithAuth(app, 'GET', '/api/auth/me', token)
         .expect(401);
 
       expect(response.body).toHaveProperty('error');

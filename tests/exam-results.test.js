@@ -188,3 +188,34 @@ test('DELETE /api/exam-results/:id - instructor cannot delete', async () => {
     .set('Authorization', `Bearer ${instructorToken}`);
   expect(res.status).toBe(403);
 });
+
+test('tenant isolation - admin cannot see or update another school\'s exam result', async () => {
+  const { createSchool, createAdmin: createOtherAdmin, createInstructor: createOtherInstructor,
+    createStudent: createOtherStudent, createVehicle: createOtherVehicle, linkVehicle: linkOtherVehicle,
+    tokenFor: tokenForOther } = await import('./helpers.js');
+
+  const otherSchool = await createSchool();
+  await createOtherAdmin({ email: 'other-admin@test.com', schoolId: otherSchool.id });
+  const otherInstructor = await createOtherInstructor({ email: 'other-instructor@test.com', schoolId: otherSchool.id });
+  const otherStudent = await createOtherStudent({ email: 'other-student@test.com', schoolId: otherSchool.id });
+  const otherVehicle = await createOtherVehicle({ plate: 'OTH0002', schoolId: otherSchool.id });
+  await linkOtherVehicle(otherInstructor.id, otherVehicle.id, otherSchool.id);
+  const otherInstructorToken = tokenForOther(otherInstructor);
+
+  const create = await request(app).post('/api/exam-results')
+    .set('Authorization', `Bearer ${otherInstructorToken}`)
+    .send({ student_id: otherStudent.id, vehicle_id: otherVehicle.id, exam_date: '2026-06-15', result: 'passed' });
+  expect(create.status).toBe(201);
+
+  const listRes = await request(app)
+    .get('/api/exam-results')
+    .set('Authorization', `Bearer ${adminToken}`);
+  expect(listRes.status).toBe(200);
+  expect(listRes.body.data.find((r) => r.id === create.body.id)).toBeUndefined();
+
+  const updateRes = await request(app)
+    .put(`/api/exam-results/${create.body.id}`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ result: 'failed' });
+  expect(updateRes.status).toBe(404);
+});

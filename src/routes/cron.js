@@ -13,6 +13,7 @@ router.post('/send-reminders', async (req, res) => {
   const result = await query(`
     SELECT
       ls.id AS lesson_slot_id,
+      ls.school_id,
       ls.scheduled_date,
       ls.start_time,
       s.id AS user_id,
@@ -31,6 +32,7 @@ router.post('/send-reminders', async (req, res) => {
 
     SELECT
       ls.id AS lesson_slot_id,
+      ls.school_id,
       ls.scheduled_date,
       ls.start_time,
       i.id AS user_id,
@@ -49,14 +51,14 @@ router.post('/send-reminders', async (req, res) => {
   let sent = 0;
 
   for (const row of result.rows) {
-    const already = await Notification.dedupeExists(row.user_id, row.lesson_slot_id, 'class_reminder');
+    const already = await Notification.dedupeExists(row.user_id, row.lesson_slot_id, 'class_reminder', row.school_id);
     if (already) continue;
 
     const startStr = String(row.start_time).slice(0, 5);
     const title = 'Lembrete de Aula';
     const body = `Sua aula começa em ${row.minutes_before} minutos (${startStr}).`;
 
-    await Notification.create(row.user_id, 'class_reminder', title, body, row.lesson_slot_id);
+    await Notification.create(row.user_id, 'class_reminder', title, body, row.lesson_slot_id, row.school_id);
     sent++;
 
     if (row.whatsapp_enabled && row.phone_number) {

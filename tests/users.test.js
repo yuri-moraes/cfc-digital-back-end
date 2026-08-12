@@ -4,7 +4,7 @@ import request from 'supertest';
 import { User } from '../src/models/User.js';
 import { createAdmin, createInstructor, createStudent, tokenFor } from './helpers.js';
 import usersRouter from '../src/routes/users.js';
-import { USER_ROLES } from '../src/constants.js';
+import { USER_ROLES, DEFAULT_SCHOOL_ID } from '../src/constants.js';
 
 /**
  * Create a test app with users routes mounted
@@ -168,7 +168,7 @@ describe('User CRUD Routes', () => {
       expect(response.body.password_hash).toBeUndefined();
 
       // Verify user was created in database
-      const user = await User.findById(response.body.id);
+      const user = await User.findById(response.body.id, DEFAULT_SCHOOL_ID);
       expect(user.email).toBe('newuser@example.com');
     });
 
@@ -305,7 +305,7 @@ describe('User CRUD Routes', () => {
       expect(response.body.email).toBe(studentUser.email);
 
       // Verify update persisted
-      const updated = await User.findById(studentUser.id);
+      const updated = await User.findById(studentUser.id, DEFAULT_SCHOOL_ID);
       expect(updated.name).toBe('Updated Student Name');
     });
 
@@ -333,7 +333,7 @@ describe('User CRUD Routes', () => {
       expect(response.body.name).toBe('Admin Updated Name');
 
       // Verify update persisted
-      const updated = await User.findById(studentUser.id);
+      const updated = await User.findById(studentUser.id, DEFAULT_SCHOOL_ID);
       expect(updated.name).toBe('Admin Updated Name');
     });
 
@@ -490,6 +490,32 @@ describe('User CRUD Routes', () => {
         .send({ purchased_lessons: 20 });
       expect(res.status).toBe(200);
       expect(res.body.purchased_lessons).toBe(20);
+    });
+  });
+
+  describe('tenant isolation', () => {
+    test('admin cannot see or fetch a user from another school', async () => {
+      const { createSchool, createAdmin: createAdminHelper, createStudent: createStudentHelper, tokenFor: tokenForHelper } = await import('./helpers.js');
+      const otherSchool = await createSchool();
+      const otherStudent = await createStudentHelper({ email: 'other-school-student@example.com', schoolId: otherSchool.id });
+
+      const listRes = await request(app)
+        .get('/api/users')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(listRes.body.data.find((u) => u.id === otherStudent.id)).toBeUndefined();
+
+      const getRes = await request(app)
+        .get(`/api/users/${otherStudent.id}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(getRes.status).toBe(404);
+
+      const otherAdmin = await createAdminHelper({ email: 'other-school-admin@example.com', schoolId: otherSchool.id });
+      const otherAdminToken = tokenForHelper(otherAdmin);
+      const otherListRes = await request(app)
+        .get('/api/users')
+        .set('Authorization', `Bearer ${otherAdminToken}`);
+      expect(otherListRes.body.data.length).toBe(2);
+      expect(otherListRes.body.data.map((u) => u.id)).toContain(otherStudent.id);
     });
   });
 });

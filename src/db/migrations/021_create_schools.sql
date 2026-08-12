@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS schools (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name       VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT INTO schools (id, name)
+VALUES ('00000000-0000-0000-0000-000000000001', 'Default School')
+ON CONFLICT (id) DO NOTHING;

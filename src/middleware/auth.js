@@ -13,6 +13,13 @@ export const authMiddleware = (req, res, next) => {
     const token = extractTokenFromHeader(authHeader);
     const decoded = verifyToken(token);
 
+    if (!decoded.schoolId) {
+      return res.status(401).json({
+        error: 'Invalid or expired token',
+        statusCode: 401,
+      });
+    }
+
     req.user = decoded;
     next();
   } catch (error) {

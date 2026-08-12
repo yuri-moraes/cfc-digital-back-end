@@ -34,6 +34,7 @@ router.post('/login', async (req, res) => {
       userId: user.id,
       email: user.email,
       role: user.role,
+      schoolId: user.school_id,
     });
 
     // Return token and user info
@@ -82,7 +83,7 @@ router.post('/logout', authMiddleware, (req, res) => {
 router.get('/me', authMiddleware, async (req, res) => {
   try {
     // Get current user from database
-    const user = await User.findById(req.user.userId);
+    const user = await User.findById(req.user.userId, req.user.schoolId);
 
     res.status(200).json(user);
   } catch (error) {

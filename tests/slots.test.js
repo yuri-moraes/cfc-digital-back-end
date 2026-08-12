@@ -3,6 +3,7 @@ import {
   createTestApp, createAdmin, createInstructor, createStudent,
   createVehicle, linkVehicle, addAvailability, tokenFor
 } from './helpers.js';
+import { DEFAULT_SCHOOL_ID } from '../src/constants.js';
 import slotsRouter from '../src/routes/slots.js';
 
 const app = createTestApp(['/api/slots', slotsRouter]);
@@ -49,9 +50,9 @@ test('GET /api/slots/available - excludes occupied slot', async () => {
   const monday = d.toISOString().slice(0, 10);
 
   await dbQuery(
-    `INSERT INTO lesson_slots (student_id, instructor_id, vehicle_id, scheduled_date, start_time)
-     VALUES ($1, $2, $3, $4, $5)`,
-    [student.id, instructor.id, vehicle.id, monday, '08:00']
+    `INSERT INTO lesson_slots (student_id, instructor_id, vehicle_id, scheduled_date, start_time, school_id)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [student.id, instructor.id, vehicle.id, monday, '08:00', DEFAULT_SCHOOL_ID]
   );
 
   const res = await request(app)

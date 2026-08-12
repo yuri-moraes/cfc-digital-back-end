@@ -17,7 +17,7 @@ const router = express.Router();
 router.get('/', authMiddleware, requireRole(USER_ROLES.ADMIN), async (req, res) => {
   try {
     const { page, limit, offset } = paginate(req);
-    const { rows, total } = await User.list({ limit, offset });
+    const { rows, total } = await User.list({ limit, offset, schoolId: req.user.schoolId });
     res.status(200).json(paginatedResponse(rows, total, { page, limit }));
   } catch (error) {
     const statusCode = error.statusCode || 500;
@@ -45,7 +45,7 @@ router.get('/:id', authMiddleware, async (req, res) => {
     }
 
     // Get user by ID
-    const user = await User.findById(id);
+    const user = await User.findById(id, req.user.schoolId);
 
     res.status(200).json(user);
   } catch (error) {
@@ -76,7 +76,7 @@ router.post('/', authMiddleware, requireRole(USER_ROLES.ADMIN), async (req, res)
     validatePassword(password);
     validateRole(role);
 
-    const user = await User.create(email, password, name, role, phone_number ?? null, purchased_lessons ?? 0, category ?? null);
+    const user = await User.create(email, password, name, role, phone_number ?? null, purchased_lessons ?? 0, category ?? null, req.user.schoolId);
 
     res.status(201).json(user);
   } catch (error) {
@@ -112,7 +112,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
     }
 
     // Update user
-    const user = await User.update(id, updates);
+    const user = await User.update(id, updates, req.user.schoolId);
 
     res.status(200).json(user);
   } catch (error) {
@@ -134,7 +134,7 @@ router.delete('/:id', authMiddleware, requireRole(USER_ROLES.ADMIN), async (req,
     const { id } = req.params;
 
     // Delete user
-    await User.delete(id);
+    await User.delete(id, req.user.schoolId);
 
     res.status(200).json({
       message: 'User deleted successfully',

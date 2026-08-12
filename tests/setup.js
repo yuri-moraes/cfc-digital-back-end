@@ -1,6 +1,7 @@
 // tests/setup.js
 import { initPool, closePool, query } from '../src/db/pool.js';
 import { runMigrations } from '../src/db/init.js';
+import { DEFAULT_SCHOOL_ID } from '../src/constants.js';
 
 /**
  * Global test setup/teardown
@@ -34,6 +35,7 @@ afterEach(async () => {
     await query('DELETE FROM instructor_vehicles');
     await query('DELETE FROM vehicles');
     await query('DELETE FROM users');
+    await query('DELETE FROM schools WHERE id != $1', [DEFAULT_SCHOOL_ID]);
   } catch (error) {
     console.error('Error cleaning up test database:', error);
   }

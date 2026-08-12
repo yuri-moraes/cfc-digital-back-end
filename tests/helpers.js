@@ -1,7 +1,9 @@
 import express from 'express';
 import request from 'supertest';
 import { User } from '../src/models/User.js';
+import { School } from '../src/models/School.js';
 import { generateToken } from '../src/utils/jwt.js';
+import { DEFAULT_SCHOOL_ID } from '../src/constants.js';
 import authRouter from '../src/routes/auth.js';
 
 export const createTestApp = (...routers) => {
@@ -14,13 +16,19 @@ export const createTestApp = (...routers) => {
   return app;
 };
 
+export const createSchool = (overrides = {}) =>
+  School.create(overrides.name ?? 'Test School');
+
 export const createAdmin = (overrides = {}) =>
   User.create(
     overrides.email    ?? 'admin@test.com',
     overrides.password ?? 'Pass123!',
     overrides.name     ?? 'Admin',
     'ADMIN',
-    overrides.phone    ?? null
+    overrides.phone    ?? null,
+    0,
+    null,
+    overrides.schoolId ?? DEFAULT_SCHOOL_ID
   );
 
 export const createInstructor = (overrides = {}) =>
@@ -29,7 +37,10 @@ export const createInstructor = (overrides = {}) =>
     overrides.password ?? 'Pass123!',
     overrides.name     ?? 'Instructor',
     'INSTRUCTOR',
-    overrides.phone    ?? null
+    overrides.phone    ?? null,
+    0,
+    null,
+    overrides.schoolId ?? DEFAULT_SCHOOL_ID
   );
 
 export const createStudent = (overrides = {}) =>
@@ -40,7 +51,8 @@ export const createStudent = (overrides = {}) =>
     'STUDENT',
     overrides.phone             ?? null,
     overrides.purchasedLessons  ?? 10,
-    overrides.category          ?? 'B'
+    overrides.category          ?? 'B',
+    overrides.schoolId          ?? DEFAULT_SCHOOL_ID
   );
 
 export const createVehicle = async (overrides = {}) => {
@@ -48,13 +60,14 @@ export const createVehicle = async (overrides = {}) => {
   return Vehicle.create(
     overrides.plate ?? 'ABC1234',
     overrides.model ?? 'Gol',
-    overrides.year  ?? 2022
+    overrides.year  ?? 2022,
+    overrides.schoolId ?? DEFAULT_SCHOOL_ID
   );
 };
 
-export const linkVehicle = async (instructorId, vehicleId) => {
+export const linkVehicle = async (instructorId, vehicleId, schoolId = DEFAULT_SCHOOL_ID) => {
   const { InstructorVehicle } = await import('../src/models/InstructorVehicle.js');
-  return InstructorVehicle.link(instructorId, vehicleId);
+  return InstructorVehicle.link(instructorId, vehicleId, schoolId);
 };
 
 export const addAvailability = async (instructorId, vehicleId, overrides = {}) => {
@@ -64,12 +77,13 @@ export const addAvailability = async (instructorId, vehicleId, overrides = {}) =
     vehicleId,
     overrides.dayOfWeek  ?? 1,
     overrides.startTime  ?? '08:00',
-    overrides.endTime    ?? '20:00'
+    overrides.endTime    ?? '20:00',
+    overrides.schoolId   ?? DEFAULT_SCHOOL_ID
   );
 };
 
 export const tokenFor = (user) =>
-  generateToken({ userId: user.id, email: user.email, role: user.role });
+  generateToken({ userId: user.id, email: user.email, role: user.role, schoolId: user.school_id });
 
 export const requestWithAuth = (app, method, path, token) => {
   const req = request(app)[method.toLowerCase()](path);

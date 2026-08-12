@@ -74,3 +74,15 @@ test('DELETE /api/instructors/:id/vehicles/:vid - admin unlinks', async () => {
     .set('Authorization', `Bearer ${adminToken}`);
   expect(res.status).toBe(200);
 });
+
+test('tenant isolation - admin cannot link an instructor from another school', async () => {
+  const { createSchool, createInstructor: createOtherInstructor } = await import('./helpers.js');
+  const otherSchool = await createSchool();
+  const otherInstructor = await createOtherInstructor({ email: 'other-instructor@test.com', schoolId: otherSchool.id });
+
+  const res = await request(app)
+    .post(`/api/instructors/${otherInstructor.id}/vehicles`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ vehicle_id: vehicle.id });
+  expect(res.status).toBe(404);
+});
