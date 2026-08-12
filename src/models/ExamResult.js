@@ -49,6 +49,9 @@ export class ExamResult {
     if (result && !['passed', 'failed'].includes(result)) {
       throw new BadRequestError('result must be "passed" or "failed"');
     }
+    if (vehicleId) {
+      await Vehicle.findById(vehicleId, schoolId);
+    }
     const res = await query(
       `UPDATE exam_results
        SET result     = COALESCE($1, result),

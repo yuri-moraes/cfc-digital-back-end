@@ -169,6 +169,27 @@ describe('Authentication Endpoints', () => {
       expect(response.body).toHaveProperty('error');
       expect(response.body.statusCode).toBe(401);
     });
+
+    it('should reject token missing schoolId claim', async () => {
+      const testUser = await createTestUser(
+        'user@example.com',
+        'password123',
+        'John Doe',
+        'ADMIN'
+      );
+
+      const token = generateToken({
+        userId: testUser.id,
+        email: testUser.email,
+        role: testUser.role,
+      });
+
+      const response = await requestWithAuth(app, 'GET', '/api/auth/me', token)
+        .expect(401);
+
+      expect(response.body).toHaveProperty('error');
+      expect(response.body.statusCode).toBe(401);
+    });
   });
 
   describe('POST /api/auth/logout', () => {
