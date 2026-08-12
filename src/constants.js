@@ -1,4 +1,6 @@
 // src/constants.js
+export const DEFAULT_SCHOOL_ID = '00000000-0000-0000-0000-000000000001';
+
 export const USER_ROLES = {
   ADMIN: 'ADMIN',
   STUDENT: 'STUDENT',
