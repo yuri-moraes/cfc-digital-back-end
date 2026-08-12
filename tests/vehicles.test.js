@@ -103,3 +103,45 @@ test('DELETE /api/vehicles/:id - admin deletes vehicle', async () => {
     .set('Authorization', `Bearer ${adminToken}`);
   expect(res.status).toBe(200);
 });
+
+test('tenant isolation - admin cannot see, update, or delete another school\'s vehicle', async () => {
+  const { createSchool, createAdmin: createOtherAdmin, createVehicle: createOtherVehicle, tokenFor: tokenForOther } = await import('./helpers.js');
+  const otherSchool = await createSchool();
+  const otherVehicle = await createOtherVehicle({ plate: 'OTH0001', schoolId: otherSchool.id });
+
+  const listRes = await request(app)
+    .get('/api/vehicles')
+    .set('Authorization', `Bearer ${adminToken}`);
+  expect(listRes.body.data.find((v) => v.id === otherVehicle.id)).toBeUndefined();
+
+  const updateRes = await request(app)
+    .put(`/api/vehicles/${otherVehicle.id}`)
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ model: 'Hacked' });
+  expect(updateRes.status).toBe(404);
+
+  const deleteRes = await request(app)
+    .delete(`/api/vehicles/${otherVehicle.id}`)
+    .set('Authorization', `Bearer ${adminToken}`);
+  expect(deleteRes.status).toBe(404);
+});
+
+test('tenant isolation - same plate is allowed across two different schools', async () => {
+  const { createSchool } = await import('./helpers.js');
+  const otherSchool = await createSchool();
+
+  await request(app)
+    .post('/api/vehicles')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ plate: 'SHARED01', model: 'Gol', year: 2022 });
+
+  const { createAdmin: createOtherAdmin, tokenFor: tokenForOther } = await import('./helpers.js');
+  const otherAdmin = await createOtherAdmin({ email: 'other-admin@test.com', schoolId: otherSchool.id });
+  const otherAdminToken = tokenForOther(otherAdmin);
+
+  const res = await request(app)
+    .post('/api/vehicles')
+    .set('Authorization', `Bearer ${otherAdminToken}`)
+    .send({ plate: 'SHARED01', model: 'Uno', year: 2020 });
+  expect(res.status).toBe(201);
+});
