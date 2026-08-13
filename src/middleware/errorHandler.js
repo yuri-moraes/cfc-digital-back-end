@@ -30,6 +30,10 @@ export const errorHandler = (err, req, res, next) => {
     errorResponse.details = err.details;
   }
 
+  if (err.paidUntil) {
+    errorResponse.paidUntil = err.paidUntil;
+  }
+
   res.status(statusCode).json(errorResponse);
 };
 

@@ -42,3 +42,11 @@ export class ConflictError extends ApiError {
     this.name = 'ConflictError';
   }
 }
+
+export class PaymentRequiredError extends ApiError {
+  constructor(message, paidUntil) {
+    super(message, 402);
+    this.name = 'PaymentRequiredError';
+    this.paidUntil = paidUntil;
+  }
+}
