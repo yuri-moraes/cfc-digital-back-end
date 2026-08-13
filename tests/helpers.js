@@ -31,6 +31,18 @@ export const createAdmin = (overrides = {}) =>
     overrides.schoolId ?? DEFAULT_SCHOOL_ID
   );
 
+export const createPlatformAdmin = (overrides = {}) =>
+  User.create(
+    overrides.email    ?? 'platform-admin@test.com',
+    overrides.password ?? 'Pass123!',
+    overrides.name     ?? 'Platform Admin',
+    'PLATFORM_ADMIN',
+    overrides.phone    ?? null,
+    0,
+    null,
+    overrides.schoolId ?? DEFAULT_SCHOOL_ID
+  );
+
 export const createInstructor = (overrides = {}) =>
   User.create(
     overrides.email    ?? 'instructor@test.com',
