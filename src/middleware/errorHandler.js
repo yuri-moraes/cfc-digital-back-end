@@ -25,9 +25,14 @@ export const errorHandler = (err, req, res, next) => {
 
   const statusCode = err.statusCode || 500;
   const errorResponse = { error: err.message || 'Internal server error' };
+  errorResponse.statusCode = statusCode;
 
   if (err.details) {
     errorResponse.details = err.details;
+  }
+
+  if (err.paidUntil) {
+    errorResponse.paidUntil = err.paidUntil;
   }
 
   res.status(statusCode).json(errorResponse);

@@ -5,6 +5,7 @@ import { School } from '../src/models/School.js';
 import { generateToken } from '../src/utils/jwt.js';
 import { DEFAULT_SCHOOL_ID } from '../src/constants.js';
 import authRouter from '../src/routes/auth.js';
+import { errorHandler } from '../src/middleware/errorHandler.js';
 
 export const createTestApp = (...routers) => {
   const app = express();
@@ -13,6 +14,7 @@ export const createTestApp = (...routers) => {
   for (const [path, router] of routers) {
     app.use(path, router);
   }
+  app.use(errorHandler);
   return app;
 };
 
@@ -25,6 +27,18 @@ export const createAdmin = (overrides = {}) =>
     overrides.password ?? 'Pass123!',
     overrides.name     ?? 'Admin',
     'ADMIN',
+    overrides.phone    ?? null,
+    0,
+    null,
+    overrides.schoolId ?? DEFAULT_SCHOOL_ID
+  );
+
+export const createPlatformAdmin = (overrides = {}) =>
+  User.create(
+    overrides.email    ?? 'platform-admin@test.com',
+    overrides.password ?? 'Pass123!',
+    overrides.name     ?? 'Platform Admin',
+    'PLATFORM_ADMIN',
     overrides.phone    ?? null,
     0,
     null,

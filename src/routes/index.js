@@ -7,6 +7,7 @@ import instructorsRouter from './instructors.js';
 import slotsRouter from './slots.js';
 import lessonSlotsRouter from './lessonSlots.js';
 import examResultsRouter from './examResults.js';
+import platformRouter from './platform.js';
 
 export const mountRoutes = (app) => {
   app.use('/api/auth', authRouter);
@@ -18,4 +19,5 @@ export const mountRoutes = (app) => {
   app.use('/api/slots', slotsRouter);
   app.use('/api/lesson-slots', lessonSlotsRouter);
   app.use('/api/exam-results', examResultsRouter);
+  app.use('/api/platform', platformRouter);
 };
