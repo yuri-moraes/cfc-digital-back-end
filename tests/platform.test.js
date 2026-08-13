@@ -108,3 +108,17 @@ test('PUT /api/platform/schools/:id/billing - rejects non-platform-admin roles',
     .send({ plan: 'mensal', paidUntil: '2099-01-01' });
   expect(res.status).toBe(403);
 });
+
+test('GET /api/platform/schools - platform admin is never gated even on an expired placeholder school', async () => {
+  const { createSchool } = await import('./helpers.js');
+  const { School } = await import('../src/models/School.js');
+  const school = await createSchool();
+  await School.updateBilling(school.id, { plan: 'mensal', paidUntil: '2020-01-01' });
+  const { createPlatformAdmin: createOtherPlatformAdmin, tokenFor: tokenForOther } = await import('./helpers.js');
+  const otherPlatformAdmin = await createOtherPlatformAdmin({ email: 'expired-platform@test.com', schoolId: school.id });
+  const token = tokenForOther(otherPlatformAdmin);
+  const res = await request(app)
+    .get('/api/platform/schools')
+    .set('Authorization', `Bearer ${token}`);
+  expect(res.status).toBe(200);
+});

@@ -2,6 +2,7 @@ import { query, getPool } from '../db/pool.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../utils/errors.js';
 import { hashPassword } from '../utils/passwordHash.js';
 import { USER_ROLES } from '../constants.js';
+import { today } from '../utils/dates.js';
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -26,8 +27,7 @@ export class School {
 
   static _computeStatus(paidUntil) {
     if (!paidUntil) return 'unrestricted';
-    const today = new Date().toISOString().slice(0, 10);
-    return paidUntil < today ? 'expired' : 'active';
+    return paidUntil < today() ? 'expired' : 'active';
   }
 
   static async list() {
@@ -89,7 +89,16 @@ export class School {
       if (!DATE_REGEX.test(paidUntil)) {
         throw new BadRequestError('paidUntil must be a YYYY-MM-DD date or null');
       }
+      const [year, month, day] = paidUntil.split('-').map(Number);
+      const parsed = new Date(Date.UTC(year, month - 1, day));
+      if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) {
+        throw new BadRequestError('paidUntil must be a valid calendar date');
+      }
       nextPaidUntil = paidUntil;
+    }
+
+    if (plan !== undefined && plan !== null && (typeof plan !== 'string' || plan.length > 50)) {
+      throw new BadRequestError('plan must be a string of at most 50 characters');
     }
 
     const result = await query(

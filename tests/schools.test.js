@@ -95,3 +95,24 @@ test('School.updateBilling - rejects a malformed paidUntil', async () => {
     School.updateBilling(school.id, { paidUntil: 'not-a-date' })
   ).rejects.toMatchObject({ statusCode: 400 });
 });
+
+test('School.updateBilling - rejects a paidUntil that is not a real calendar date', async () => {
+  const school = await School.create('Autoescola Data Invalida');
+  await expect(
+    School.updateBilling(school.id, { paidUntil: '2026-02-30' })
+  ).rejects.toMatchObject({ statusCode: 400 });
+});
+
+test('School.updateBilling - rejects a plan longer than 50 characters', async () => {
+  const school = await School.create('Autoescola Plano Longo');
+  await expect(
+    School.updateBilling(school.id, { plan: 'a'.repeat(51) })
+  ).rejects.toMatchObject({ statusCode: 400 });
+});
+
+test('School.updateBilling - accepts a valid plan and paidUntil', async () => {
+  const school = await School.create('Autoescola Plano Valido');
+  const updated = await School.updateBilling(school.id, { plan: 'anual', paidUntil: '2099-12-31' });
+  expect(updated.plan).toBe('anual');
+  expect(updated.paid_until).toBe('2099-12-31');
+});
